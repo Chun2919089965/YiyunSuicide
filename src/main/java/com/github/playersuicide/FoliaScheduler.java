@@ -25,14 +25,18 @@ public final class FoliaScheduler {
             Class<?> gsClass = Class.forName(
                 "io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler"
             );
-            for (Method m : gsClass.getMethods()) {
-                if (m.getName().equals("run") && m.getParameterCount() == 2) {
-                    run = m;
+            for (Method method : gsClass.getMethods()) {
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                if (method.getName().equals("run")
+                    && parameterTypes.length == 2
+                    && Plugin.class.isAssignableFrom(parameterTypes[0])
+                    && Consumer.class.isAssignableFrom(parameterTypes[1])) {
+                    run = method;
                     break;
                 }
             }
             folia = (instance != null && run != null);
-        } catch (Exception ignored) {
+        } catch (ReflectiveOperationException ignored) {
         }
         IS_FOLIA = folia;
         GS_INSTANCE = instance;
@@ -47,35 +51,44 @@ public final class FoliaScheduler {
     }
 
     @SuppressWarnings("unchecked")
-    public static void runGlobalTask(@NotNull Plugin plugin, @NotNull Runnable task) {
+    public static boolean runGlobalTask(@NotNull Plugin plugin, @NotNull Runnable task) {
         if (IS_FOLIA) {
             try {
-                GS_RUN.invoke(GS_INSTANCE, plugin, (Consumer<Object>) st -> task.run());
-                return;
-            } catch (Exception e) {
-                plugin.getLogger().log(Level.WARNING,
-                    "[YiyunSuicide] Folia 全局调度异常，已回退直接执行", e);
+                GS_RUN.invoke(GS_INSTANCE, plugin, (Consumer<Object>) scheduledTask -> task.run());
+                return true;
+            } catch (ReflectiveOperationException e) {
+                plugin.getLogger().log(Level.WARNING, "[YiyunSuicide] Failed to schedule Folia global task.", e);
+                return false;
             }
         }
-        task.run();
+        return runBukkitTask(plugin, task);
     }
 
     @SuppressWarnings("unchecked")
-    public static void runEntityTask(@NotNull Plugin plugin, @NotNull Entity entity,
-                                     @NotNull Runnable task) {
+    public static boolean runEntityTask(@NotNull Plugin plugin, @NotNull Entity entity,
+                                        @NotNull Runnable task) {
         if (IS_FOLIA) {
             try {
                 Method getScheduler = entity.getClass().getMethod("getScheduler");
-                Object es = getScheduler.invoke(entity);
-                Method run = es.getClass().getMethod("run",
+                Object scheduler = getScheduler.invoke(entity);
+                Method run = scheduler.getClass().getMethod("run",
                     Plugin.class, Consumer.class, Runnable.class);
-                run.invoke(es, plugin, (Consumer<Object>) st -> task.run(), null);
-                return;
-            } catch (Exception e) {
-                plugin.getLogger().log(Level.WARNING,
-                    "[YiyunSuicide] Folia 实体调度异常，已回退直接执行", e);
+                Object scheduledTask = run.invoke(scheduler, plugin, (Consumer<Object>) ignored -> task.run(), null);
+                return scheduledTask != null;
+            } catch (ReflectiveOperationException e) {
+                plugin.getLogger().log(Level.WARNING, "[YiyunSuicide] Failed to schedule Folia entity task.", e);
+                return false;
             }
         }
-        task.run();
+        return runBukkitTask(plugin, task);
+    }
+
+    private static boolean runBukkitTask(@NotNull Plugin plugin, @NotNull Runnable task) {
+        if (Bukkit.isPrimaryThread()) {
+            task.run();
+            return true;
+        }
+        Bukkit.getScheduler().runTask(plugin, task);
+        return true;
     }
 }
