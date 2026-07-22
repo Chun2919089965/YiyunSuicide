@@ -28,6 +28,13 @@ YiyunSuicide 是一个极其轻量级的 Minecraft 玩家自杀插件，允许�
 - 🔐 **权限控制** - 多级权限支持，灵活管理
 - 🔄 **热重载** - 支持配置文件热重载，无需重启服务器
 - 📊 **数据统计** - 集成 bStats 统计，可选启用（默认开启）
+- 🔌 **行为追踪集成** - 通过 Bukkit ServicesManager 提供 API v1，让 YiyunTraceback 精确识别成功自杀，不依赖命令时间窗口猜测
+
+### YiyunTraceback 集成
+
+安装 YiyunTraceback 后无需额外配置。YiyunSuicide 只会在权限、世界和冷却检查全部通过，且正在同步触发玩家死亡事件时暴露短生命周期自杀上下文。YiyunTraceback 因此可以把死亡明确显示为“玩家通过 /killme 自杀”；被拒绝的命令和其他来源的死亡不会被误判。上下文会在执行结束时立即清除，不会写入玩家 PDC，也不会形成长期缓存。
+
+第三方插件可通过 Bukkit `ServicesManager` 获取 `com.github.playersuicide.api.YiyunSuicideApi` v1。构建时生成的 `YiyunSuicide-1.1.2-api.jar` 仅包含公共 API，可作为 `provided` 或 `compileOnly` 依赖。
 
 ## 📥 安装
 
@@ -39,7 +46,7 @@ YiyunSuicide 是一个极其轻量级的 Minecraft 玩家自杀插件，允许�
 
 ### 安装步骤
 
-1. 下载最新版本的 `YiyunSuicide-1.1.1.jar`
+1. 下载最新版本的 `YiyunSuicide-1.1.2.jar`
 2. 将 JAR 文件放入服务器的 `plugins` 文件夹
 3. 重启服务器
 4. 插件将自动生成配置文件 `plugins/YiyunSuicide/config.yml`

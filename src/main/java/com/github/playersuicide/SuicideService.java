@@ -1,5 +1,6 @@
 package com.github.playersuicide;
 
+import com.github.playersuicide.api.SuicideContext;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -22,17 +23,22 @@ public final class SuicideService {
     private final ConfigManager configManager;
 
     @NotNull
+    private final DefaultYiyunSuicideApi suicideApi;
+
+    @NotNull
     private final Map<UUID, Long> cooldownMap = new ConcurrentHashMap<>();
 
     @NotNull
     private final Set<UUID> suicideFlags = ConcurrentHashMap.newKeySet();
 
-    public SuicideService(@NotNull Plugin plugin, @NotNull ConfigManager configManager) {
+    public SuicideService(@NotNull Plugin plugin, @NotNull ConfigManager configManager,
+                          @NotNull DefaultYiyunSuicideApi suicideApi) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.suicideApi = suicideApi;
     }
 
-    public void handleSuicide(@NotNull Player player) {
+    public void handleSuicide(@NotNull Player player, @NotNull String commandLabel) {
         if (!player.isOnline() || player.isDead()) {
             return;
         }
@@ -56,7 +62,7 @@ public final class SuicideService {
             cooldownMarked = true;
         }
 
-        if (!executeSuicide(player) && cooldownMarked) {
+        if (!executeSuicide(player, commandLabel) && cooldownMarked) {
             cooldownMap.remove(playerId);
         }
     }
@@ -67,10 +73,12 @@ public final class SuicideService {
         }
     }
 
-    private boolean executeSuicide(@NotNull Player player) {
+    private boolean executeSuicide(@NotNull Player player, @NotNull String commandLabel) {
         UUID playerId = player.getUniqueId();
         suicideFlags.add(playerId);
+        SuicideContext context = null;
         try {
+            context = suicideApi.begin(playerId, commandLabel, System.currentTimeMillis());
             setSuicideDamageCause(player);
             player.setHealth(0.0D);
 
@@ -83,6 +91,8 @@ public final class SuicideService {
             suicideFlags.remove(playerId);
             plugin.getLogger().log(Level.WARNING, "[YiyunSuicide] Failed to execute suicide for " + player.getName(), e);
             return false;
+        } finally {
+            suicideApi.end(context);
         }
     }
 

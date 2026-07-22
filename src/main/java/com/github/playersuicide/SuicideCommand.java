@@ -27,10 +27,11 @@ public class SuicideCommand implements CommandExecutor, TabCompleter, Listener {
     @NotNull
     private final SuicideService suicideService;
 
-    public SuicideCommand(@NotNull JavaPlugin plugin, @NotNull ConfigManager configManager) {
+    public SuicideCommand(@NotNull JavaPlugin plugin, @NotNull ConfigManager configManager,
+                          @NotNull DefaultYiyunSuicideApi suicideApi) {
         this.plugin = plugin;
         this.configManager = configManager;
-        this.suicideService = new SuicideService(plugin, configManager);
+        this.suicideService = new SuicideService(plugin, configManager, suicideApi);
     }
 
     @Override
@@ -52,7 +53,8 @@ public class SuicideCommand implements CommandExecutor, TabCompleter, Listener {
         }
 
         Player player = (Player) sender;
-        boolean scheduled = FoliaScheduler.runEntityTask(plugin, player, () -> suicideService.handleSuicide(player));
+        boolean scheduled = FoliaScheduler.runEntityTask(
+                plugin, player, () -> suicideService.handleSuicide(player, label));
         if (!scheduled) {
             player.sendMessage(configManager.getSchedulerErrorMessage());
         }

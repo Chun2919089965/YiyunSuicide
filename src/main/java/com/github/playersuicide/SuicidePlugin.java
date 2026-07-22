@@ -1,17 +1,23 @@
 package com.github.playersuicide;
 
+import com.github.playersuicide.api.YiyunSuicideApi;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.ServicePriority;
 import org.jetbrains.annotations.NotNull;
 
 public class SuicidePlugin extends JavaPlugin {
 
     private ConfigManager configManager;
+    private DefaultYiyunSuicideApi suicideApi;
 
     @Override
     public void onEnable() {
         configManager = new ConfigManager(this);
+        suicideApi = new DefaultYiyunSuicideApi();
+        getServer().getServicesManager().register(
+                YiyunSuicideApi.class, suicideApi, this, ServicePriority.Normal);
 
         PluginCommand killmeCommand = getCommand("killme");
         if (killmeCommand == null) {
@@ -20,7 +26,7 @@ public class SuicidePlugin extends JavaPlugin {
             return;
         }
 
-        SuicideCommand command = new SuicideCommand(this, configManager);
+        SuicideCommand command = new SuicideCommand(this, configManager, suicideApi);
         killmeCommand.setExecutor(command);
         killmeCommand.setTabCompleter(command);
         getServer().getPluginManager().registerEvents(command, this);
@@ -37,6 +43,11 @@ public class SuicidePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (suicideApi != null) {
+            getServer().getServicesManager().unregister(YiyunSuicideApi.class, suicideApi);
+            suicideApi.clear();
+            suicideApi = null;
+        }
         if (configManager != null) {
             configManager.saveConfig();
         }
