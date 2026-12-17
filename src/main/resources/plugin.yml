@@ -3,16 +3,25 @@ version: '${project.version}'
 main: com.github.playersuicide.SuicidePlugin
 description: 逸云庄工作室 - 轻量级玩家自杀插件
 author: CHL_chun
+api-version: '1.20'
 folia-supported: true
 
 commands:
   killme:
     description: 玩家自杀命令
     usage: /<command>
-    permission: yiyunsuicide.killme
     aliases: [suicide]
 
 permissions:
+  yiyunsuicide.effects:
+    description: 使用聊天菜单和切换特效
+    default: true
+  yiyunsuicide.preview:
+    description: 仅向自己预览特效
+    default: true
+  yiyunsuicide.effect.*:
+    description: 解锁所有特效
+    default: op
   yiyunsuicide.killme:
     description: 允许使用自杀命令
     default: true

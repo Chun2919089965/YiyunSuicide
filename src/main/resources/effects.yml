@@ -1,0 +1,92 @@
+effects:
+  lightning:
+    display-name: '<yellow>⚡ 天雷降临'
+    order: 10
+    weight: 20
+    description: ['<gray>一道闪电落下，余烬随风消散。']
+    actions:
+      - {type: LIGHTNING}
+      - {type: PARTICLE, particle: ELECTRIC_SPARK, count: 35, height: 1, speed: 0.12}
+      - {type: PARTICLE, particle: LARGE_SMOKE, count: 12, delay: 5}
+  flame:
+    display-name: '<red>烈焰焚身'
+    order: 20
+    weight: 15
+    description: ['<gray>火焰盘旋而上，留下一缕轻烟。']
+    actions:
+      - {type: SPIRAL, particle: FLAME, radius: 0.8, height: 3, turns: 3, points: 60, duration: 15}
+      - {type: PARTICLE, particle: SMOKE, count: 16, height: 1.5, delay: 15}
+      - {type: SOUND, sound: block.fire.extinguish, delay: 15}
+  soul:
+    display-name: '<aqua>✧ 灵魂出窍'
+    order: 30
+    weight: 15
+    description: ['<gray>一团幽蓝魂火缓缓升空。']
+    actions:
+      - {type: RING, particle: SOUL_FIRE_FLAME, radius: 1.2, points: 24}
+      - {type: COLUMN, particle: SOUL, height: 4, points: 18, duration: 30}
+      - {type: SOUND, sound: block.soul_sand.step, pitch: 0.6}
+  explosion:
+    display-name: '<gold>✹ 原地爆炸'
+    order: 40
+    weight: 10
+    description: ['<gray>一声巨响，只有烟雾，没有破坏。']
+    actions:
+      - {type: PARTICLE, particle: EXPLOSION_EMITTER, count: 1, speed: 0}
+      - {type: SOUND, sound: entity.generic.explode, volume: 0.6}
+      - {type: PARTICLE, particle: LARGE_SMOKE, count: 30, speed: 0.1, delay: 3}
+  void:
+    display-name: '<dark_purple>✦ 虚空吞噬'
+    order: 50
+    weight: 10
+    description: ['<gray>传送门逐渐收束，身影遁入虚空。']
+    actions:
+      - {type: RING, particle: PORTAL, radius: 2, points: 40}
+      - {type: RING, particle: PORTAL, radius: 1, points: 25, delay: 5}
+      - {type: RING, particle: PORTAL, radius: 0.5, points: 16, delay: 10}
+      - {type: SOUND, sound: entity.enderman.teleport, delay: 10}
+  sakura:
+    display-name: '<light_purple>❀ 樱花凋零'
+    order: 60
+    weight: 10
+    description: ['<gray>一阵钟声，花瓣飘落。']
+    actions:
+      - {type: PARTICLE, particle: CHERRY_LEAVES, count: 40, height: 3, offset-x: 1.2, offset-z: 1.2}
+      - {type: SOUND, sound: block.note_block.chime, pitch: 1.5}
+  totem:
+    display-name: '<green>✚ 图腾破碎'
+    order: 70
+    weight: 10
+    description: ['<gray>金绿色光点向四周迸发。']
+    actions:
+      - {type: PARTICLE, particle: TOTEM_OF_UNDYING, count: 65, speed: 0.25, height: 1}
+      - {type: SOUND, sound: item.totem.use, volume: 0.4}
+  ice:
+    display-name: '<blue>❄ 极寒破碎'
+    order: 80
+    weight: 10
+    description: ['<gray>冰晶碎裂，雪花纷飞。']
+    actions:
+      - {type: SOUND, sound: block.glass.break}
+      - {type: PARTICLE, particle: SNOWFLAKE, count: 60, height: 2, speed: 0.08}
+  angel:
+    display-name: '<white>✦ 天使升华'
+    order: 90
+    weight: 5
+    description: ['<gray>一束光柱直入天际。']
+    actions:
+      - {type: COLUMN, particle: END_ROD, height: 8, points: 50, duration: 12}
+      - {type: RING, particle: GLOW, points: 25, height: 2, delay: 8}
+      - {type: SOUND, sound: block.beacon.activate}
+  yiyun:
+    display-name: '<gradient:#58d7ff:#b2faff>☁ 逸云归天</gradient>'
+    order: 100
+    weight: 5
+    permission: yiyunsuicide.effect.yiyun
+    unlock-condition: '<gold>需要逸云归天权限'
+    description: ['<gray>云雾环绕，灵光升空。', '<aqua>浮生若梦，踏云而去。']
+    messages: ['<aqua>☁ <white>{player} <gray>已随云而去。']
+    actions:
+      - {type: PARTICLE, particle: CLOUD, count: 20, height: 0.2}
+      - {type: SPIRAL, particle: END_ROD, height: 4, turns: 2, radius: 1, points: 60, duration: 25}
+      - {type: SOUND, sound: block.amethyst_block.chime, pitch: 1.2}

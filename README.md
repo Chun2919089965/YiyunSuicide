@@ -1,263 +1,104 @@
-# YiyunSuicide
+# YiyunSuicide 2.0.0
 
-<div align="center">
+<img src="icon.svg" alt="YiyunSuicide" width="96">
 
-<img src="icon.svg" alt="YiyunSuicide Logo" width="128" height="128">
+逸云庄工作室 · CHL_chun
 
-**逸云庄工作室 - 轻量级玩家自杀插件**
+[查看更新日志](CHANGELOG.md)
 
-一个全版本兼容的 Minecraft 玩家自杀插件，支持 Spigot/Paper 1.8.8 - 1.21+
+面向 Paper 1.20.1+ 和 Folia 的玩家自杀插件。玩家用 `/killme effects` 打开聊天菜单，悬停查看说明，点击预览、选择或翻页。默认提供天雷降临、烈焰焚身、灵魂出窍、原地爆炸、虚空吞噬、樱花凋零、图腾破碎、极寒破碎、天使升华和逸云归天十种特效。
 
-</div>
+## 安装与升级
 
----
+1. 使用对应服务端要求的 Java 运行环境。2.x 放弃 Spigot 和 1.20.1 以下版本，原生调用 Paper 实体、区域和全局调度器。
+2. 停服，备份 `plugins/YiyunSuicide/`，移走旧版插件，将 `YiyunSuicide-2.0.0.jar` 放入 `plugins/`。如需记录自杀来源，一并安装支持该联动的逸云回溯。
+3. 启动后使用 `/killme effects` 验证菜单。**请先确认已升级至 2.x**，1.1.2 可能将未知子命令当作自杀操作。
 
-## 📖 简介
+插件仅创建缺少的文件。升级时保留旧 `config.yml` 中的世界、冷却、统计及 `*-message` 配置。旧消息键优先于 `messages.yml` 的同名提示和通用广播。要使用新文件管理消息，可以把自定义文案迁入新文件，再移除对应旧键。新增设置缺省时使用内置默认值，可参照 [完整主配置](src/main/resources/config.yml) 手动添加。
 
-YiyunSuicide 是一个极其轻量级的 Minecraft 玩家自杀插件，允许玩家通过 `/killme` 命令结束自己的生命。插件设计简洁高效，支持高度自定义配置，包括世界限制、冷却时间、自定义消息等。
+## 命令与权限
 
-## ✨ 特性
+`/suicide` 是 `/killme` 的别名。只有无参数命令会执行自杀，拼错命令、无效参数、预览和选择均不会执行死亡操作。
 
-- ⚡ **极致轻量** - 启动无任何日志输出，完全静默
-- 🎮 **简单易用** - 仅需 `/killme` 一个命令
-- 🔒 **安全可靠** - 玩家只能对自己使用，无法伤害他人
-- ⏱️ **冷却系统** - 可配置冷却时间，防止滥用
-- 🌍 **世界限制** - 支持黑名单/白名单机制（黑名单优先级更高）
-- 💬 **自定义消息** - 所有提示消息均可通过配置文件自定义
-- 🎨 **颜色支持** - 支持 `§` 和 `&` 颜色代码
-- 🔐 **权限控制** - 多级权限支持，灵活管理
-- 🔄 **热重载** - 支持配置文件热重载，无需重启服务器
-- 📊 **数据统计** - 集成 bStats 统计，可选启用（默认开启）
-- 🔌 **行为追踪集成** - 通过 Bukkit ServicesManager 提供 API v1，让 YiyunTraceback 精确识别成功自杀，不依赖命令时间窗口猜测
+| 命令 | 作用 | 权限 |
+| --- | --- | --- |
+| `/killme` | 仅对自己生效 | `yiyunsuicide.killme` |
+| `/killme help` | 查看帮助 | 所有人 |
+| `/killme effects [页码]` | 打开聊天菜单 | `yiyunsuicide.effects` |
+| `/killme select <ID>` | 保存特效选择 | `yiyunsuicide.effects` 和该特效的权限 |
+| `/killme preview <ID>` | 仅自己可见，单独冷却 | `yiyunsuicide.effects` 和 `yiyunsuicide.preview` |
+| `/killme random` | 每次从已解锁特效中按权重选取 | `yiyunsuicide.effects` |
+| `/killme off` | 关闭个人死亡特效 | `yiyunsuicide.effects` |
+| `/killme reset` | 删除偏好并跟随服务器默认设置 | `yiyunsuicide.effects` |
+| `/killme reload` | 玩家或控制台重载四份配置 | `yiyunsuicide.reload`，默认 OP |
 
-### YiyunTraceback 集成
+普通玩家默认可以使用基本命令、菜单和预览。`yiyunsuicide.bypass` 绕过死亡冷却，`yiyunsuicide.bypass.world` 绕过世界限制，`yiyunsuicide.effect.*` 解锁所有特效，三者默认授予 OP。默认预设中仅逸云归天需要额外的 `yiyunsuicide.effect.yiyun` 权限。
 
-安装 YiyunTraceback 后无需额外配置。YiyunSuicide 只会在权限、世界和冷却检查全部通过，且正在同步触发玩家死亡事件时暴露短生命周期自杀上下文。YiyunTraceback 因此可以把死亡明确显示为“玩家通过 /killme 自杀”；被拒绝的命令和其他来源的死亡不会被误判。上下文会在执行结束时立即清除，不会写入玩家 PDC，也不会形成长期缓存。
+选择保存在玩家 PDC 的 `yiyunsuicide:death_effect` 字符串中，取值为 `effect:<ID>`、`random` 或 `off`。权限变更、特效下架时临时回退，原选择保留。请将玩家存档纳入备份，插件自身不会跨子服同步偏好。
 
-第三方插件可通过 Bukkit `ServicesManager` 获取 `com.github.playersuicide.api.YiyunSuicideApi` v1。构建时生成的 `YiyunSuicide-1.1.2-api.jar` 仅包含公共 API，可作为 `provided` 或 `compileOnly` 依赖。
+## 配置
 
-## 📥 安装
+| 文件 | 主要设置 |
+| --- | --- |
+| [config.yml](src/main/resources/config.yml) | 世界限制、冷却、广播、特效范围与上限、预览、调试和统计 |
+| [messages.yml](src/main/resources/messages.yml) | 提示及通用死亡广播列表，空消息跳过发送 |
+| [effects.yml](src/main/resources/effects.yml) | 特效名称、顺序、权限、描述、动作、权重和专属广播 |
+| [menu.yml](src/main/resources/menu.yml) | 菜单布局、分页、锁定项显示、按钮文字与悬停提示 |
 
-### 前置要求
+运行时重载先读取并校验四个文件，全部成功后切换配置。失败保留原配置并记录错误。插件停用时不会重写配置。`enable-metrics` 控制 bStats，默认开启，修改后重启生效。
 
-- **Java**: JDK 8 或更高版本
-- **服务端**: Spigot 1.8.8+ / Paper 1.8.8+ 或其他兼容的 Bukkit 服务端
-- **插件依赖**: 无
+- 世界黑名单优先于白名单，使用服务端实际世界名。`effects.disabled-worlds` 只禁用特效和预览。默认死亡冷却 10 秒，预览 3 秒，重连保留本次运行期间尚未到期的冷却。
+- `broadcast.scope` 可选 `GLOBAL`、`WORLD`、`RANGE`、`SELF`。`RANGE` 在原世界按 `radius` 方块判断。`include-self` 和 `console` 独立控制本人及控制台。关闭 `suppress-vanilla-message` 后可能同时显示原版与自定义消息。
+- 自定义广播直接发送 Adventure 组件，不依赖 `bukkit.broadcast.user` 或 `BroadcastMessageEvent`。开启 `debug` 可查看死亡确认与发送日志。客户端聊天设置和其他插件仍可能过滤显示。
+- 每行可使用 MiniMessage 或旧式 `&`、`§` 颜色代码。广播变量包括 `{player}`、`{displayname}`、`{world}`、`{x}`、`{y}`、`{z}`、`{effect}`、`{effect_name}`。特效的非空 `messages` 列表优先于通用广播。
+- `effects.mode` 支持 `FIXED` 和 `RANDOM`。固定模式默认使用 `lightning`。随机模式只抽取可用且权重大于零的预设，无候选时跳过特效。`preview.allow-locked-effects` 控制能否预览未解锁项。
 
-### 安装步骤
+## 自定义特效
 
-1. 下载最新版本的 `YiyunSuicide-1.1.2.jar`
-2. 将 JAR 文件放入服务器的 `plugins` 文件夹
-3. 重启服务器
-4. 插件将自动生成配置文件 `plugins/YiyunSuicide/config.yml`
-
-### 命令
-
-| 命令 | 权限 | 说明 | 别名 |
-|------|------|------|------|
-| `/killme` | `yiyunsuicide.killme` | 玩家自杀 | `/suicide` |
-| `/killme reload` | `yiyunsuicide.reload` | 热重载配置 | `/suicide reload` |
-
-## ⚙️ 配置
-
-配置文件位于 `plugins/YiyunSuicide/config.yml`
+将 `aurora` 这一项合并到 `effects.yml` 已有的 `effects` 下，重载后即可在聊天菜单中找到。ID 允许 1 至 48 个小写英文字母、数字、下划线或短横线。
 
 ```yaml
-# YiyunSuicide 配置文件
-# 作者：CHL_chun
-# 归属：逸云庄工作室
-
-# 世界黑名单（优先级高于白名单）
-# 在黑名单中的世界无法使用自杀功能
-enable-blacklist: true
-world-blacklist:
-  - "world_nether"
-  - "world_the_end"
-  - "creative_world"
-
-# 世界白名单
-# 启用后，只有在白名单中的世界才能使用自杀功能
-enable-whitelist: false
-world-whitelist:
-  - "world"
-  - "survival_world"
-
-# 冷却设置
-enable-cooldown: true
-cooldown-seconds: 10
-
-# 消息设置
-# 支持 & 或 § 颜色代码
-# 可用占位符：{player} - 玩家名称，{seconds} - 剩余秒数
-broadcast-message: "&c&l☠ &7 玩家 &e&l{player} &7 选择了结束自己的生命 &c&l☠"
-world-denied-message: "&c 此世界不允许使用自杀功能！"
-cooldown-message: "&c 自杀冷却中，请等待 &e{seconds} &c 秒"
-no-permission-message: "&c 你没有权限使用此命令！"
-no-permission-reload-message: "&c 你没有权限执行此命令！"
-player-only-message: "&c 此命令只能由玩家执行！"
-reload-success-message: "&a&l✓ 配置文件已重新加载！"
-scheduler-error-message: "&c 当前服务器线程调度异常，无法执行命令，请查看后台日志。"
-
-# bStats 统计设置
-# 启用后会自动收集匿名统计数据，帮助改进插件
-enable-metrics: true
+effects:
+  aurora:
+    display-name: '<aqua>极光'
+    order: 110
+    weight: 5
+    permission: ''
+    preview: true
+    description: ['<gray>光环展开，星点升起。']
+    messages: ['<aqua>{player} <gray>消失在极光中。']
+    actions:
+      - {type: RING, particle: END_ROD, radius: 1.5, points: 24}
+      - {type: SPIRAL, particle: GLOW, turns: 2, height: 3, points: 40, delay: 4, duration: 16}
+      - {type: SOUND, sound: block.note_block.chime, pitch: 1.2, delay: 4}
 ```
 
-### 配置说明
+`delay` 从特效开始计算，`duration` 控制形状的展开时间，单位均为游戏刻。相同时间的动作合并为一帧，播放位置固定在原死亡地点。
 
-| 配置项 | 说明 | 默认值 |
-|--------|------|--------|
-| `enable-blacklist` | 是否启用世界黑名单 | `true` |
-| `world-blacklist` | 黑名单世界列表 | `["world_nether", "world_the_end", "creative_world"]` |
-| `enable-whitelist` | 是否启用世界白名单 | `false` |
-| `world-whitelist` | 白名单世界列表 | `["world", "survival_world"]` |
-| `enable-cooldown` | 是否启用冷却时间 | `true` |
-| `cooldown-seconds` | 冷却时间（秒） | `10` |
-| `broadcast-message` | 自杀广播消息 | - |
-| `world-denied-message` | 世界限制提示消息 | - |
-| `cooldown-message` | 冷却提示消息 | - |
-| `no-permission-message` | 无权限使用 `/killme` 的提示消息 | - |
-| `no-permission-reload-message` | 无权限重载配置的提示消息 | - |
-| `player-only-message` | 控制台直接执行 `/killme` 的提示消息 | - |
-| `reload-success-message` | 配置重载成功提示消息 | - |
-| `scheduler-error-message` | Folia 调度异常时的提示消息 | - |
-| `enable-metrics` | 是否启用 bStats 统计 | `true` |
+| 动作 | 参数与行为 |
+| --- | --- |
+| `PARTICLE` | `particle`、`count`、`height`、`offset-x/y/z`、`speed`，仅支持无需额外数据的粒子 |
+| `RING`、`SPIRAL`、`COLUMN` | `particle`、`points`、`height`、`duration`，圆环与螺旋可设 `radius`，螺旋可设 `turns` |
+| `SOUND` | `sound` 使用小写资源键，可设 `volume`、`pitch` |
+| `LIGHTNING` | 使用世界视觉雷击。预览仅向本人模拟电火花和雷声。关闭 `enable-sound` 后公开雷击也改用无声粒子模拟 |
 
-### 消息占位符
+`effects.view-distance` 限制自定义粒子和音效的接收距离，原生闪电与雷声由服务端决定传播范围。需要严格限制范围时可用粒子和音效组合代替原生雷击。默认每个特效至多 20 个动作、200 个粒子、2 次雷击，最晚一帧为第 60 刻。每个雷击预留 30 个模拟粒子的预算。超过 `max-active` 时跳过新特效，已生效的死亡和广播不受影响。
 
-- `{player}` - 玩家名称（用于广播消息）
-- `{seconds}` - 冷却剩余秒数（用于冷却消息）
+## 逸云回溯联动
 
-## 🎮 命令
+YiyunSuicide 可独立运行。联动需另行安装支持该功能的 YiyunTraceInquire 1.1.0（API 1.9.0），并满足回溯端的 Paper/Folia 26.1+、Java 25 环境要求。若服务器已有同名回溯插件，停服备份后替换旧包，保留原配置和数据库。启动日志出现 `已接入 YiyunSuicide 命令死亡归因` 表示接入成功。
 
-| 命令 | 权限 | 说明 |
-|------|------|------|
-| `/killme` | `yiyunsuicide.killme` | 玩家自杀 |
+回溯在原有 `ENTITY_KILL` 记录内保存玩家、位置、命令和本次选定的特效。随机选择保存抽中的特效，关闭时显示“无特效”。记录反映死亡时的选择，播放受到并发限制时仍保留选择结果。预览、命令被拒和已取消的死亡不会新增自杀记录。原有实体采集开关、世界和忽略规则仍然生效，命令日志和死亡掉落按回溯原配置独立采集。联动仅对安装后的死亡生效。
 
-## 🔐 权限节点
+| 查询 | 用途 |
+| --- | --- |
+| `/yt 查询 动作:自杀 玩家:Steve 时间:1小时` | 查询该玩家的命令自杀 |
+| `/yt lookup a:suicide p:Steve t:1h` | 同一查询的英文写法 |
+| `/yt lookup source:suicide mode:killme p:Steve t:1h` | 仅查 `/killme`，换成 `mode:suicide` 可查别名 |
+| `/yt lookup a:kill r:30 t:1h` | 查看附近所有击杀，包括命令自杀 |
 
-| 权限 | 说明 | 默认值 |
-|------|------|--------|
-| `yiyunsuicide.killme` | 允许使用自杀命令 | `true`（所有玩家） |
-| `yiyunsuicide.bypass` | 绕过冷却时间 | `op` |
-| `yiyunsuicide.bypass.world` | 绕过世界限制 | `op` |
-| `yiyunsuicide.reload` | 重新加载配置文件 | `op` |
+## 开发与构建
 
-## 📋 使用示例
+自杀插件使用 JDK 21 和 Maven 运行 `mvn clean package`，生成 `target/YiyunSuicide-2.0.0.jar`。编译基线为 Paper API 1.20.1，`--release 17` 保留 Java 17 字节码兼容。已移除旧 `YiyunSuicideApi` 和单独的 API 包。新的 Bukkit 服务 `com.github.playersuicide.api.SuicideAudit` 只在本次 `PlayerDeathEvent` 的 `MONITOR` 回调期间供回溯读取，按事件对象匹配，调用结束即清理。
 
-### 基础使用
-
-玩家在游戏中输入：
-```
-/killme
-```
-
-### 自定义消息
-
-在配置文件中设置：
-```yaml
-broadcast-message: "&8[&4☠&8] &7{player} &c选择了结束自己的生命"
-```
-
-游戏中效果：
-```
-[☠] 玩家 Steve 选择了结束自己的生命
-```
-
-### 设置冷却时间
-
-在配置文件中设置：
-```yaml
-enable-cooldown: true
-cooldown-seconds: 30
-```
-
-玩家使用后 30 秒内再次使用会提示：
-```
-自杀冷却中，请等待 25 秒
-```
-
-### 配置世界黑名单
-
-在配置文件中设置：
-```yaml
-enable-blacklist: true
-world-blacklist:
-  - "world_nether"
-  - "world_the_end"
-```
-
-玩家在下界或末地使用时会提示：
-```
-此世界不允许使用自杀功能！
-```
-
-### 启用/禁用 bStats 统计
-
-在配置文件中设置：
-```yaml
-# 启用统计（默认）
-enable-metrics: true
-
-# 禁用统计
-enable-metrics: false
-```
-
-修改后需要重启服务器才能生效。
-
-### 热重载配置文件
-
-修改配置文件后，无需重启服务器，执行以下命令即可：
-
-```bash
-# 方式 1：使用主命令
-/killme reload
-
-# 方式 2：使用别名
-/suicide reload
-```
-
-**成功提示**：
-```
-✓ 配置文件已重新加载！
-```
-
-**注意**：只有拥有 `yiyunsuicide.reload` 权限的玩家（默认 OP）才能执行重载命令。
-
-## 📁 项目结构
-
-```
-YiyunSuicide/
-├── src/main/
-│   ├── java/com/github/playersuicide/
-│   │   ├── SuicidePlugin.java      # 插件主类
-│   │   ├── SuicideCommand.java     # 命令入口
-│   │   ├── SuicideService.java     # 自杀执行、冷却和死亡事件处理
-│   │   ├── FoliaScheduler.java     # Folia/ Bukkit 调度适配
-│   │   └── ConfigManager.java      # 配置管理器
-│   └── resources/
-│       ├── plugin.yml              # 插件描述文件
-│       └── config.yml              # 默认配置文件
-├── pom.xml                         # Maven 配置文件
-└── README.md                       # 说明文档
-```
-
-
-## 📄 许可证
-
-本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
-## 👥 作者
-
-- **CHL_chun**
-
-## 🏢 归属
-
-**逸云庄工作室**
-
-## 🙏 致谢
-
-感谢所有使用和支持本项目的玩家！
-
----
-
+构建自杀插件无需回溯源码。如需自行构建支持联动的回溯插件，请在 YiyunTraceInquire 项目根目录使用 JDK 25 运行 `./gradlew :yiyuntraceinquire-paper:shadowJar`。

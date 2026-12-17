@@ -1,63 +1,82 @@
 package com.github.playersuicide;
 
-import com.github.playersuicide.api.YiyunSuicideApi;
+import com.github.playersuicide.api.SuicideAudit;
 import org.bstats.bukkit.Metrics;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.ServicePriority;
-import org.jetbrains.annotations.NotNull;
+import org.bukkit.plugin.java.JavaPlugin;
 
-public class SuicidePlugin extends JavaPlugin {
+import java.io.File;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 
-    private ConfigManager configManager;
-    private DefaultYiyunSuicideApi suicideApi;
+public final class SuicidePlugin extends JavaPlugin {
+    private final AtomicBoolean reloading = new AtomicBoolean();
+    private final Tasks tasks = new Tasks(this);
+    private volatile Settings settings;
+    private Metrics metrics;
 
     @Override
     public void onEnable() {
-        configManager = new ConfigManager(this);
-        suicideApi = new DefaultYiyunSuicideApi();
-        getServer().getServicesManager().register(
-                YiyunSuicideApi.class, suicideApi, this, ServicePriority.Normal);
+        if (Bukkit.getMinecraftVersion().matches("1\\.20(\\.0)?")) {
+            throw new IllegalStateException("Paper or Folia 1.20.1+ required");
+        }
+        try {
+            for (String name : Settings.FILES) {
+                if (!new File(getDataFolder(), name).exists()) saveResource(name, false);
+            }
+            settings = Settings.load(getDataFolder().toPath());
+        } catch (Exception error) {
+            throw new IllegalStateException("Cannot load YiyunSuicide configuration", error);
+        }
+        Preferences preferences = new Preferences(this);
+        EffectPlayer effects = new EffectPlayer(tasks);
+        SuicideService service = new SuicideService(tasks, preferences, effects);
+        SuicideCommand command = new SuicideCommand(this, tasks, service, preferences, effects);
+        PluginCommand killme = Objects.requireNonNull(getCommand("killme"));
+        killme.setExecutor(command);
+        killme.setTabCompleter(command);
+        getServer().getPluginManager().registerEvents(service, this);
+        getServer().getServicesManager().register(SuicideAudit.class, service::identify, this, ServicePriority.Normal);
+        Bukkit.getAsyncScheduler().runAtFixedRate(this, task -> command.prune(), 60, 60, TimeUnit.SECONDS);
+        if (settings.metrics()) metrics = new Metrics(this, 29976);
+    }
 
-        PluginCommand killmeCommand = getCommand("killme");
-        if (killmeCommand == null) {
-            getLogger().severe("Command 'killme' is missing from plugin.yml. Disabling plugin.");
-            getServer().getPluginManager().disablePlugin(this);
+    Settings settings() {
+        return settings;
+    }
+
+    void reload(CommandSender sender) {
+        if (!reloading.compareAndSet(false, true)) {
+            settings.tell(sender, "reload-busy");
             return;
         }
-
-        SuicideCommand command = new SuicideCommand(this, configManager, suicideApi);
-        killmeCommand.setExecutor(command);
-        killmeCommand.setTabCompleter(command);
-        getServer().getPluginManager().registerEvents(command, this);
-
-        if (configManager.isMetricsEnabled()) {
-            int pluginId = 29976;
-            new Metrics(this, pluginId);
-        }
-
-        if (FoliaScheduler.isFolia()) {
-            getLogger().info("Folia scheduler detected; entity-safe suicide execution enabled.");
-        }
+        Bukkit.getAsyncScheduler().runNow(this, task -> {
+            String result;
+            try {
+                Settings replacement = Settings.load(getDataFolder().toPath());
+                settings = replacement;
+                result = "reload-success";
+            } catch (Exception error) {
+                getLogger().log(Level.WARNING, "Reload failed, previous settings retained", error);
+                result = "reload-failed";
+            } finally {
+                reloading.set(false);
+            }
+            String key = result;
+            if (isEnabled()) tasks.reply(sender, () -> settings.tell(sender, key));
+        });
     }
 
     @Override
     public void onDisable() {
-        if (suicideApi != null) {
-            getServer().getServicesManager().unregister(YiyunSuicideApi.class, suicideApi);
-            suicideApi.clear();
-            suicideApi = null;
-        }
-        if (configManager != null) {
-            configManager.saveConfig();
-        }
-    }
-
-    @NotNull
-    public ConfigManager getConfigManager() {
-        if (configManager == null) {
-            throw new IllegalStateException("ConfigManager is not initialized yet.");
-        }
-        return configManager;
+        getServer().getServicesManager().unregisterAll(this);
+        if (metrics != null) metrics.shutdown();
+        Bukkit.getAsyncScheduler().cancelTasks(this);
+        Bukkit.getGlobalRegionScheduler().cancelTasks(this);
     }
 }

@@ -1,38 +1,36 @@
-# YiyunSuicide 配置文件
-# 作者：CHL_chun
-# 归属：逸云庄工作室
-
-# 世界黑名单（优先级高于白名单）
-# 在黑名单中的世界无法使用自杀功能
 enable-blacklist: true
-world-blacklist:
-  - "world_nether"
-  - "world_the_end"
-  - "creative_world"
-
-# 世界白名单
-# 启用后，只有在白名单中的世界才能使用自杀功能
+world-blacklist: [world_nether, world_the_end, creative_world]
 enable-whitelist: false
-world-whitelist:
-  - "world"
-  - "survival_world"
-
-# 冷却设置
+world-whitelist: [world, survival_world]
 enable-cooldown: true
 cooldown-seconds: 10
-
-# 消息设置
-# 支持 & 或 § 颜色代码
-# 可用占位符：{player} - 玩家名称，{seconds} - 剩余秒数
-broadcast-message: "&c&l☠ &7 玩家 &e&l{player} &7 选择了结束自己的生命 &c&l☠"
-world-denied-message: "&c 此世界不允许使用自杀功能！"
-cooldown-message: "&c 自杀冷却中，请等待 &e{seconds} &c 秒"
-no-permission-message: "&c 你没有权限使用此命令！"
-no-permission-reload-message: "&c 你没有权限执行此命令！"
-player-only-message: "&c 此命令只能由玩家执行！"
-reload-success-message: "&a&l✓ 配置文件已重新加载！"
-scheduler-error-message: "&c 当前服务器线程调度异常，无法执行命令，请查看后台日志。"
-
-# bStats 统计设置
-# 启用后会自动收集匿名统计数据，帮助改进插件
 enable-metrics: true
+debug: false
+
+broadcast:
+  enabled: true
+  scope: GLOBAL
+  radius: 64
+  include-self: true
+  console: true
+  suppress-vanilla-message: true
+
+effects:
+  enabled: true
+  mode: FIXED
+  default: lightning
+  disabled-worlds: []
+  view-distance: 32
+  enable-sound: true
+  enable-particles: true
+  enable-lightning: true
+  max-actions: 20
+  max-particles: 200
+  max-duration-ticks: 60
+  max-lightning: 2
+  max-active: 30
+
+preview:
+  enabled: true
+  cooldown-seconds: 3
+  allow-locked-effects: true

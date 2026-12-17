@@ -1,0 +1,23 @@
+page-size: 5
+show-locked: true
+unlocked-first: true
+header:
+  - '<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  - '       <gradient:#57e7ff:#8697ff><bold>☁ 逸云 · 特效中心</bold></gradient>'
+  - '  <gray>当前使用 <white>{current}    <gray>解锁 <green>{unlocked}<gray>/{total}'
+  - ''
+entry: '  {effect}    {preview}  {select}'
+pagination: '  {previous}    <gray>{page} / {pages}    {next}'
+footer:
+  - '  {random}  {disable}  {reset}'
+  - '<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━━'
+buttons:
+  select: {text: '<green>[选择]', hover: '点击使用此特效'}
+  selected: {text: '<gold>[使用中]', hover: '你正在使用此特效'}
+  preview: {text: '<aqua>[预览]', hover: '仅自己可见，不会死亡'}
+  locked: {text: '<dark_gray>[未解锁]', hover: '<gray>解锁条件 » {condition}'}
+  random: {text: '<light_purple>[随机特效]', hover: '从已解锁的特效中按权重随机选择'}
+  disable: {text: '<red>[关闭特效]', hover: '关闭自己的死亡特效'}
+  reset: {text: '<yellow>[恢复默认]', hover: '跟随服务器设置'}
+  previous: {text: '<aqua>◀ 上一页', hover: '返回上一页'}
+  next: {text: '<aqua>下一页 ▶', hover: '前往下一页'}
